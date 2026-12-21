@@ -1,0 +1,25 @@
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: #f5f6f8;
+}
+
+/* Bản đồ Leaflet cần chiều cao cố định */
+.room-map {
+  height: 520px;
+  width: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.brand {
+  color: inherit;
+  font-weight: 600;
+  font-size: 18px;
+  white-space: nowrap;
+}

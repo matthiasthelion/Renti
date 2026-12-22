@@ -18,3 +18,9 @@ build/
 .DS_Store
 /servzip
 /services/frontend/src/mocks
+
+# Project log files
+hs_err_*.log
+replay_*.log
+
+/tests

@@ -1,3 +1,36 @@
 spring:
   application:
     name: identity-service
+  config:
+    # Đọc deploy/.env dùng chung. Hai đường dẫn để chạy được cả từ thư mục service (mvnw)
+    # lẫn từ thư mục gốc dự án (một số cấu hình IDE). Không thấy file thì bỏ qua.
+    import:
+      - optional:file:../../deploy/.env[.properties]
+      - optional:file:./deploy/.env[.properties]
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${IDENTITY_DB_NAME:identity_db}
+    username: ${IDENTITY_DB_USERNAME:identity}
+    password: ${IDENTITY_DB_PASSWORD:identity}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # Schema chỉ do Flyway tạo; Hibernate chỉ kiểm tra entity có khớp không
+      jdbc:
+        time_zone: UTC
+  flyway:
+    enabled: true
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+
+snowflake:
+  worker-id: ${IDENTITY_SNOWFLAKE_WORKER_ID:1}
+
+app:
+  events:
+    exchange: boarding.events
+  email-verification:
+    token-ttl: 24h
+    resend-cooldown: 60s

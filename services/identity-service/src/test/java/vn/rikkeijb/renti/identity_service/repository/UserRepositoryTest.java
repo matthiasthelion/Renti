@@ -3,7 +3,6 @@ package vn.rikkeijb.renti.identity_service.repository;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import vn.rikkeijb.renti.identity_service.TestcontainersConfiguration;
 import vn.rikkeijb.renti.identity_service.entity.RefreshToken;
 import vn.rikkeijb.renti.identity_service.entity.Role;
 import vn.rikkeijb.renti.identity_service.entity.User;
@@ -12,13 +11,11 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.annotation.Transactional;
+import vn.rikkeijb.renti.identity_service.IntegrationTest;
 
-@SpringBootTest
-@Import(TestcontainersConfiguration.class)
+@IntegrationTest
 @Transactional // Mỗi test tự rollback
 class UserRepositoryTest {
 

@@ -7,24 +7,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.event.ApplicationEvents;
-import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.test.web.servlet.MockMvc;
-import vn.rikkeijb.renti.identity_service.TestcontainersConfiguration;
 import vn.rikkeijb.renti.identity_service.common.event.OutboundEvent;
 import vn.rikkeijb.renti.identity_service.entity.User;
 import vn.rikkeijb.renti.identity_service.entity.UserStatus;
 import vn.rikkeijb.renti.identity_service.event.EmailVerificationRequestedEvent;
 import vn.rikkeijb.renti.identity_service.repository.UserRepository;
+import vn.rikkeijb.renti.identity_service.IntegrationTest;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-@Import(TestcontainersConfiguration.class)
-@RecordApplicationEvents
+@IntegrationTest
 class AuthControllerTest {
 
     @Autowired

@@ -34,3 +34,8 @@ app:
   email-verification:
     token-ttl: 24h
     resend-cooldown: 60s
+  jwt:
+    issuer: renti-identity
+    access-token-ttl: 15m
+    refresh-token-ttl: 7d
+    private-key: ${IDENTITY_JWT_PRIVATE_KEY:}

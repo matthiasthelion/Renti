@@ -1,32 +1,67 @@
 name: renti
+
 services:
   postgres:
     image: postgres:17-alpine
-    container_name: microservices-postgres
-    restart: no
+    container_name: renti-postgres
+    restart: "no"
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-admin}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-admin123}
-      POSTGRES_DB: ${POSTGRES_DB:-app_db}
-      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C.UTF-8"
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Thiếu POSTGRES_PASSWORD trong deploy/.env}
+      POSTGRES_DB: postgres
       TZ: Asia/Ho_Chi_Minh
+      # Chỉ đưa vào các biến init-db cần, không đưa cả file .env (có khóa JWT)
+      IDENTITY_DB_NAME: ${IDENTITY_DB_NAME:-}
+      IDENTITY_DB_USERNAME: ${IDENTITY_DB_USERNAME:-}
+      IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:-}
+      HOUSE_DB_NAME: ${HOUSE_DB_NAME:-}
+      HOUSE_DB_USERNAME: ${HOUSE_DB_USERNAME:-}
+      HOUSE_DB_PASSWORD: ${HOUSE_DB_PASSWORD:-}
+      CONTRACT_DB_NAME: ${CONTRACT_DB_NAME:-}
+      CONTRACT_DB_USERNAME: ${CONTRACT_DB_USERNAME:-}
+      CONTRACT_DB_PASSWORD: ${CONTRACT_DB_PASSWORD:-}
+      PAYMENT_DB_NAME: ${PAYMENT_DB_NAME:-}
+      PAYMENT_DB_USERNAME: ${PAYMENT_DB_USERNAME:-}
+      PAYMENT_DB_PASSWORD: ${PAYMENT_DB_PASSWORD:-}
+      NOTIFICATION_DB_NAME: ${NOTIFICATION_DB_NAME:-}
+      NOTIFICATION_DB_USERNAME: ${NOTIFICATION_DB_USERNAME:-}
+      NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:-}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:${DB_PORT:-5432}:5432"   # Chỉ mở cho máy mình, không mở ra mạng LAN
     volumes:
-      - postgres_data:/var/lib/postgresql/data
-      # (Tùy chọn) Chạy script tạo nhiều DB cho từng microservice lúc khởi tạo lần đầu
-      - ./init-db:/docker-entrypoint-initdb.d
+      - postgres-data:/var/lib/postgresql/data
+      - ./init-db:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     networks:
       - renti-net
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    container_name: renti-rabbitmq
+    restart: "no"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME:?Thiếu RABBITMQ_USERNAME trong deploy/.env}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Thiếu RABBITMQ_PASSWORD trong deploy/.env}
+    ports:
+      - "127.0.0.1:${RABBITMQ_PORT:-5672}:5672"   # AMQP cho các service
+      - "127.0.0.1:15672:15672"                    # Trang quản trị: http://localhost:15672
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-admin} -d ${POSTGRES_DB:-app_db}"]
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
-      timeout: 5s
-      retries: 5
+      timeout: 10s
+      retries: 10
+    networks:
+      - renti-net
 
 volumes:
-  postgres_data:
+  postgres-data:
+  rabbitmq-data:
 
 networks:
   renti-net:
-    driver: bridge

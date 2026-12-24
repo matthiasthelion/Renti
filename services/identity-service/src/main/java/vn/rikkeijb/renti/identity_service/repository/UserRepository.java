@@ -1,5 +1,6 @@
 package vn.rikkeijb.renti.identity_service.repository;
 
+import vn.rikkeijb.renti.identity_service.entity.IdDocumentType;
 import vn.rikkeijb.renti.identity_service.entity.User;
 import java.util.Locale;
 import java.util.Optional;
@@ -23,4 +24,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     static String normalize(String email) {
         return email == null ? null : email.trim().toLowerCase(Locale.ROOT);
     }
+
+    boolean existsByIdDocumentTypeAndIdDocumentCountryAndIdDocumentNumberAndIdNot(
+        IdDocumentType type, String country, String number, Long excludedUserId);
 }

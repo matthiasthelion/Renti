@@ -1,6 +1,7 @@
 package vn.rikkeijb.renti.identity_service.entity;
 
 import vn.rikkeijb.renti.identity_service.common.id.SnowflakeId;
+import vn.rikkeijb.renti.identity_service.common.iddoc.IdDocument;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
@@ -47,8 +48,15 @@ public class User {
     @Column(name = "avatar_url", length = 500)
     private String avatarUrl;
 
-    @Column(name = "id_card_number", length = 20)
-    private String idCardNumber;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "id_document_type", length = 40)
+    private IdDocumentType idDocumentType;
+
+    @Column(name = "id_document_number", length = 20)
+    private String idDocumentNumber;
+
+    @Column(name = "id_document_country", length = 2)
+    private String idDocumentCountry;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -95,5 +103,15 @@ public class User {
         if (this.status == UserStatus.UNVERIFIED) {
             this.status = UserStatus.ACTIVE;
         }
+    }
+
+    /** idDocument = null nghĩa là người dùng xóa giấy tờ đã khai */
+    public void updateProfile(String fullName, String phone, String avatarUrl, IdDocument idDocument) {
+        this.fullName = fullName;
+        this.phone = phone;
+        this.avatarUrl = avatarUrl;
+        this.idDocumentType = idDocument == null ? null : idDocument.type();
+        this.idDocumentNumber = idDocument == null ? null : idDocument.number();
+        this.idDocumentCountry = idDocument == null ? null : idDocument.country();
     }
 }

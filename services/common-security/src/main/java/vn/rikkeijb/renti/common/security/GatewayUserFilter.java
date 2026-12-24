@@ -1,4 +1,4 @@
-package vn.rikkeijb.renti.identity_service.common.security;
+package vn.rikkeijb.renti.common.security;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -10,11 +10,10 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
-import vn.rikkeijb.renti.identity_service.entity.Role;
 
 /**
- * Tin header X-User-Id, X-User-Role vì Gateway đã kiểm tra JWT và xóa header giả mạo.
- * Điều kiện: cổng của service này KHÔNG được mở ra ngoài, chỉ Gateway gọi được.
+ * Tin header X-User-Id, X-User-Role vì Gateway đã kiểm tra JWT và xóa header client tự gửi.
+ * Điều kiện: cổng của service KHÔNG được mở ra ngoài, chỉ Gateway và các service khác gọi được.
  * Header thiếu hoặc sai định dạng thì bỏ qua: request coi như chưa đăng nhập.
  */
 public class GatewayUserFilter extends OncePerRequestFilter {
@@ -29,12 +28,12 @@ public class GatewayUserFilter extends OncePerRequestFilter {
         String role = request.getHeader(USER_ROLE);
         if (id != null && role != null) {
             try {
-                CurrentUser user = new CurrentUser(Long.parseLong(id), Role.valueOf(role));
+                CurrentUser user = new CurrentUser(Long.parseLong(id), UserRole.valueOf(role));
                 var authentication = UsernamePasswordAuthenticationToken.authenticated(
                         user, null, List.of(new SimpleGrantedAuthority("ROLE_" + user.role().name())));
                 SecurityContextHolder.getContext().setAuthentication(authentication);
             } catch (IllegalArgumentException ignored) {
-                // Long.parseLong (NumberFormatException) hoặc Role.valueOf sai: bỏ qua
+                // Long.parseLong (NumberFormatException) hoặc UserRole.valueOf sai: bỏ qua
             }
         }
         chain.doFilter(request, response);

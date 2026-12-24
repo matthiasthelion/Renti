@@ -85,4 +85,15 @@ public class User {
     public boolean isLocked() {
         return status == UserStatus.LOCKED;
     }
+    
+    public void changePassword(String newPasswordHash) {
+        this.passwordHash = newPasswordHash;
+    }
+
+    /** Bấm được link trong email cũng là chứng minh sở hữu email */
+    public void activateIfUnverified() {
+        if (this.status == UserStatus.UNVERIFIED) {
+            this.status = UserStatus.ACTIVE;
+        }
+    }
 }

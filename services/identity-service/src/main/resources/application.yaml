@@ -39,3 +39,6 @@ app:
     access-token-ttl: 15m
     refresh-token-ttl: 7d
     private-key: ${IDENTITY_JWT_PRIVATE_KEY:}
+  password-reset:
+    token-ttl: 30m
+    resend-cooldown: 60s

@@ -1,0 +1,232 @@
+{
+ "info": {"name": "Renti · identity-service qua Gateway", "description": "Chạy trọn luồng tài khoản trên hệ thống thật: Gateway (8080) → identity-service → PostgreSQL, RabbitMQ.\n\nTrước khi chạy: queue debug.identity bind vào exchange boarding.events với routing key user.*; đặt rabbitUser, rabbitPassword trong Postman Environment (không ghi vào file này).\n\nChạy theo đúng thứ tự (Run collection), các bước sau dùng biến do bước trước lưu lại.", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
+ "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{accessToken}}", "type": "string"}]},
+ "variable": [{"key": "baseUrl", "value": "http://localhost:8080/api/v1"}, {"key": "rabbitUrl", "value": "http://localhost:15672"}, {"key": "password", "value": "matkhau123"}, {"key": "newPassword", "value": "matkhaumoi456"}, {"key": "email", "value": ""}, {"key": "emailUpper", "value": ""}, {"key": "accessToken", "value": ""}, {"key": "refreshToken", "value": ""}, {"key": "userId", "value": ""}, {"key": "verificationToken", "value": ""}, {"key": "resetToken", "value": ""}, {"key": "notFoundMessage", "value": ""}, {"key": "rabbitUser", "value": ""}, {"key": "rabbitPassword", "value": ""}],
+ "item": [
+  {"name": "1. Đăng ký và xác thực email", "item": [
+   {"name": "Đăng ký tài khoản người thuê",
+    "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{baseUrl}}/auth/register", "body": {"mode": "raw", "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"fullName\": \"Người Kiểm Thử Postman\",\n  \"phone\": \"0912345678\",\n  \"role\": \"TENANT\"\n}"}, "auth": {"type": "noauth"}},
+    "event": [{"listen": "prerequest", "script": {"type": "text/javascript", "exec": [
+      "// Mỗi lần chạy dùng một email mới để không đụng dữ liệu cũ",
+      "pm.collectionVariables.set('email', `postman.${Date.now()}@test.vn`);",
+      "pm.collectionVariables.set('emailUpper', pm.collectionVariables.get('email').toUpperCase());"
+    ]}},
+    {"listen": "test", "script": {"type": "text/javascript", "exec": [
+      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+      "pm.test('Id là Snowflake dạng chuỗi', () => pm.expect(pm.response.json().data.id).to.be.a('string').and.match(/^\\d{15,19}$/));"
+    ]}}]},
+   {"name": "Đăng ký trùng email (chữ hoa) bị từ chối",
+    "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{baseUrl}}/auth/register", "body": {"mode": "raw", "raw": "{\n  \"email\": \"{{emailUpper}}\",\n  \"password\": \"{{password}}\",\n  \"fullName\": \"Trùng Email\",\n  \"phone\": \"0912345678\",\n  \"role\": \"TENANT\"\n}"}, "auth": {"type": "noauth"}},
+    "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+      "pm.test('Mã lỗi EMAIL_ALREADY_EXISTS', () => pm.expect(pm.response.json().code).to.eql('EMAIL_ALREADY_EXISTS'));"
+    ]}}]},
+   {"name": "Đăng nhập khi chưa xác thực email",
+    "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{baseUrl}}/auth/login", "body": {"mode": "raw", "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"}, "auth": {"type": "noauth"}},
+    "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+      "pm.test('Mã lỗi EMAIL_NOT_VERIFIED', () => pm.expect(pm.response.json().code).to.eql('EMAIL_NOT_VERIFIED'));"
+    ]}}]},
+   {"name": "RabbitMQ: lấy token xác thực",
+    "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{rabbitUrl}}/api/queues/%2F/debug.identity/get", "body": {"mode": "raw", "raw": "{\"count\": 50, \"ackmode\": \"ack_requeue_false\", \"encoding\": \"auto\"}"}, "auth": {"type": "basic", "basic": [{"key": "username", "value": "{{rabbitUser}}", "type": "string"}, {"key": "password", "value": "{{rabbitPassword}}", "type": "string"}]}, "description": "Cần queue debug.identity được bind vào exchange boarding.events với routing key user.*"},
+    "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+      "{",
+      "    // Lấy tin nhắn mới nhất có routing key và email khớp trong queue debug.identity",
+      "    const messages = pm.response.json();",
+      "    pm.test('Đọc được queue debug.identity', () => pm.expect(pm.response.code).to.eql(200));",
+      "    const email = pm.collectionVariables.get('email');",
+      "    const match = messages",
+      "        .filter(m => m.routing_key === 'user.registered')",
+      "        .map(m => JSON.parse(m.payload))",
+      "        .filter(p => p.email === email)",
+      "        .pop();",
+      "    pm.test('Có sự kiện user.registered cho ' + email, () => pm.expect(match, 'Chưa bind queue debug.identity với user.* ?').to.exist);",
+      "    if (match) pm.collectionVariables.set('verificationToken', match.verificationToken);",
+      "}"
+    ]}}]},
+   {"name": "Xác thực email",
+    "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{baseUrl}}/auth/verify-email", "body": {"mode": "raw", "raw": "{\n  \"token\": \"{{verificationToken}}\"\n}"}, "auth": {"type": "noauth"}},
+    "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+      "pm.test('Xác thực thành công (2xx)', () => pm.expect(pm.response.code).to.be.within(200, 299));"
+    ]}}]}
+  ]},
+  {"name": "2. Đăng nhập và phiên làm việc", "item": [
+   {"name": "Đăng nhập: email không tồn tại",
+    "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{baseUrl}}/auth/login", "body": {"mode": "raw", "raw": "{\n  \"email\": \"khong.ton.tai.{{$timestamp}}@test.vn\",\n  \"password\": \"{{password}}\"\n}"}, "auth": {"type": "noauth"}},
+    "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+      "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+      "pm.test('Mã lỗi ACCOUNT_NOT_FOUND', () => pm.expect(pm.response.json().code).to.eql('ACCOUNT_NOT_FOUND'));",
+      "",
+      "pm.collectionVariables.set('notFoundMessage', pm.response.json().message);"
+    ]}}]},
+   {"name": "Đăng nhập: sai mật khẩu",
+    "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{baseUrl}}/auth/login", "body": {"mode": "raw", "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"sai-mat-khau\"\n}"}, "auth": {"type": "noauth"}},
+    "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+      "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+      "pm.test('Mã lỗi WRONG_PASSWORD', () => pm.expect(pm.response.json().code).to.eql('WRONG_PASSWORD'));",
+      "",
+      "pm.test('Thông báo khác với \"tài khoản không tồn tại\"', () =>",
+      "    pm.expect(pm.response.json().message).to.not.eql(pm.collectionVariables.get('notFoundMessage')));"
+    ]}}]},
+   {"name": "Đăng nhập thành công",
+    "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{baseUrl}}/auth/login", "body": {"mode": "raw", "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"}, "auth": {"type": "noauth"}},
+    "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+      "{",
+      "    pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+      "    const data = pm.response.json().data;",
+      "    pm.test('Có access token, refresh token và thông tin người dùng', () => {",
+      "        pm.expect(data.accessToken).to.be.a('string');",
+      "        pm.expect(data.refreshToken).to.be.a('string');",
+      "        pm.expect(data.user.role).to.eql('TENANT');",
+      "    });",
+      "    pm.test('Access token là JWT RS256', () => {",
+      "        const header = JSON.parse(atob(data.accessToken.split('.')[0].replace(/-/g, '+').replace(/_/g, '/')));",
+      "        pm.expect(header.alg).to.eql('RS256');",
+      "    });",
+      "    pm.collectionVariables.set('accessToken', data.accessToken);",
+      "    pm.collectionVariables.set('refreshToken', data.refreshToken);",
+      "    pm.collectionVariables.set('userId', data.user.id);",
+      "}"
+    ]}}]},
+   {"name": "Làm mới access token",
+    "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{baseUrl}}/auth/refresh", "body": {"mode": "raw", "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"}, "auth": {"type": "noauth"}},
+    "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+      "{",
+      "    pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+      "    const data = pm.response.json().data;",
+      "    pm.test('Refresh token giữ nguyên (không xoay vòng)', () => pm.expect(data.refreshToken).to.eql(pm.collectionVariables.get('refreshToken')));",
+      "    pm.collectionVariables.set('accessToken', data.accessToken);",
+      "}"
+    ]}}]}
+  ]},
+  {"name": "3. Hồ sơ cá nhân và phân quyền", "item": [
+   {"name": "Xem hồ sơ",
+    "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/me/profile"},
+    "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+      "{",
+      "    pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+      "    const data = pm.response.json().data;",
+      "    pm.test('Đúng người dùng, đã kích hoạt', () => {",
+      "        pm.expect(data.id).to.eql(pm.collectionVariables.get('userId'));",
+      "        pm.expect(data.email).to.eql(pm.collectionVariables.get('email'));",
+      "        pm.expect(data.status).to.eql('ACTIVE');",
+      "    });",
+      "}"
+    ]}}]},
+   {"name": "Sửa hồ sơ: hộ chiếu nước ngoài",
+    "request": {"method": "PUT", "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{baseUrl}}/me/profile", "body": {"mode": "raw", "raw": "{\n  \"fullName\": \"  Người Kiểm Thử Đã Sửa  \",\n  \"phone\": \"+84987654321\",\n  \"avatarUrl\": null,\n  \"idDocumentType\": \"FOREIGN_PASSPORT\",\n  \"idDocumentNumber\": \"m{{$timestamp}}\",\n  \"idDocumentCountry\": \"kr\"\n}"}},
+    "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+      "{",
+      "    pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+      "    const data = pm.response.json().data;",
+      "    pm.test('Họ tên được cắt khoảng trắng', () => pm.expect(data.fullName).to.eql('Người Kiểm Thử Đã Sửa'));",
+      "    pm.test('Số giấy tờ viết hoa, quốc gia viết hoa', () => {",
+      "        pm.expect(data.idDocumentNumber).to.match(/^M\\d+$/);",
+      "        pm.expect(data.idDocumentCountry).to.eql('KR');",
+      "    });",
+      "}"
+    ]}}]},
+   {"name": "Sửa hồ sơ: số hộ chiếu Việt Nam sai định dạng",
+    "request": {"method": "PUT", "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{baseUrl}}/me/profile", "body": {"mode": "raw", "raw": "{\n  \"fullName\": \"Người Kiểm Thử\",\n  \"phone\": null,\n  \"avatarUrl\": null,\n  \"idDocumentType\": \"VN_PASSPORT\",\n  \"idDocumentNumber\": \"12345678\",\n  \"idDocumentCountry\": null\n}"}},
+    "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+      "pm.test('Mã lỗi INVALID_ID_DOCUMENT', () => pm.expect(pm.response.json().code).to.eql('INVALID_ID_DOCUMENT'));"
+    ]}}]},
+   {"name": "Không có token thì bị chặn ở Gateway",
+    "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/me/profile", "auth": {"type": "noauth"}},
+    "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+      "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+      "pm.test('Mã lỗi UNAUTHORIZED', () => pm.expect(pm.response.json().code).to.eql('UNAUTHORIZED'));"
+    ]}}]},
+   {"name": "Người thuê gọi API của chủ trọ",
+    "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/landlord/rooms"},
+    "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+      "pm.test('Mã lỗi FORBIDDEN', () => pm.expect(pm.response.json().code).to.eql('FORBIDDEN'));"
+    ]}}]},
+   {"name": "Gửi header X-User-Id giả mạo bị bỏ qua",
+    "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/me/profile"},
+    "event": [{"listen": "prerequest", "script": {"type": "text/javascript", "exec": [
+      "pm.request.headers.upsert({ key: 'X-User-Id', value: '1' });",
+      "pm.request.headers.upsert({ key: 'X-User-Role', value: 'ADMIN' });"
+    ]}},
+    {"listen": "test", "script": {"type": "text/javascript", "exec": [
+      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+      "pm.test('Vẫn là hồ sơ của chính mình, không phải user 1', () =>",
+      "    pm.expect(pm.response.json().data.id).to.eql(pm.collectionVariables.get('userId')));"
+    ]}}]}
+  ]},
+  {"name": "4. Quên và đặt lại mật khẩu", "item": [
+   {"name": "Quên mật khẩu",
+    "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{baseUrl}}/auth/forgot-password", "body": {"mode": "raw", "raw": "{\n  \"email\": \"{{email}}\"\n}"}, "auth": {"type": "noauth"}},
+    "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+      "pm.test('HTTP 202', () => pm.response.to.have.status(202));"
+    ]}}]},
+   {"name": "Quên mật khẩu với email không tồn tại vẫn trả 202",
+    "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{baseUrl}}/auth/forgot-password", "body": {"mode": "raw", "raw": "{\n  \"email\": \"khong.ton.tai.{{$timestamp}}@test.vn\"\n}"}, "auth": {"type": "noauth"}},
+    "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+      "pm.test('HTTP 202 (không để lộ email nào đã đăng ký)', () => pm.response.to.have.status(202));"
+    ]}}]},
+   {"name": "RabbitMQ: lấy token đặt lại mật khẩu",
+    "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{rabbitUrl}}/api/queues/%2F/debug.identity/get", "body": {"mode": "raw", "raw": "{\"count\": 50, \"ackmode\": \"ack_requeue_false\", \"encoding\": \"auto\"}"}, "auth": {"type": "basic", "basic": [{"key": "username", "value": "{{rabbitUser}}", "type": "string"}, {"key": "password", "value": "{{rabbitPassword}}", "type": "string"}]}},
+    "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+      "{",
+      "    // Lấy tin nhắn mới nhất có routing key và email khớp trong queue debug.identity",
+      "    const messages = pm.response.json();",
+      "    pm.test('Đọc được queue debug.identity', () => pm.expect(pm.response.code).to.eql(200));",
+      "    const email = pm.collectionVariables.get('email');",
+      "    const match = messages",
+      "        .filter(m => m.routing_key === 'user.password_reset_requested')",
+      "        .map(m => JSON.parse(m.payload))",
+      "        .filter(p => p.email === email)",
+      "        .pop();",
+      "    pm.test('Có sự kiện user.password_reset_requested cho ' + email, () => pm.expect(match, 'Chưa bind queue debug.identity với user.* ?').to.exist);",
+      "    if (match) pm.collectionVariables.set('resetToken', match.resetToken);",
+      "}"
+    ]}}]},
+   {"name": "Đặt lại mật khẩu",
+    "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{baseUrl}}/auth/reset-password", "body": {"mode": "raw", "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"newPassword\": \"{{newPassword}}\"\n}"}, "auth": {"type": "noauth"}},
+    "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+      "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+    ]}}]},
+   {"name": "Dùng lại token đặt lại mật khẩu",
+    "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{baseUrl}}/auth/reset-password", "body": {"mode": "raw", "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"newPassword\": \"matkhaukhac789\"\n}"}, "auth": {"type": "noauth"}},
+    "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+      "pm.test('Mã lỗi INVALID_RESET_TOKEN', () => pm.expect(pm.response.json().code).to.eql('INVALID_RESET_TOKEN'));"
+    ]}}]},
+   {"name": "Refresh token cũ đã bị thu hồi",
+    "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{baseUrl}}/auth/refresh", "body": {"mode": "raw", "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"}, "auth": {"type": "noauth"}},
+    "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+      "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+      "pm.test('Mã lỗi INVALID_REFRESH_TOKEN', () => pm.expect(pm.response.json().code).to.eql('INVALID_REFRESH_TOKEN'));"
+    ]}}]},
+   {"name": "Đăng nhập bằng mật khẩu cũ",
+    "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{baseUrl}}/auth/login", "body": {"mode": "raw", "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"}, "auth": {"type": "noauth"}},
+    "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+      "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+      "pm.test('Mã lỗi WRONG_PASSWORD', () => pm.expect(pm.response.json().code).to.eql('WRONG_PASSWORD'));"
+    ]}}]},
+   {"name": "Đăng nhập bằng mật khẩu mới",
+    "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{baseUrl}}/auth/login", "body": {"mode": "raw", "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{newPassword}}\"\n}"}, "auth": {"type": "noauth"}},
+    "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+      "pm.collectionVariables.set('accessToken', pm.response.json().data.accessToken);",
+      "pm.collectionVariables.set('refreshToken', pm.response.json().data.refreshToken);"
+    ]}}]}
+  ]},
+  {"name": "5. Đăng xuất", "item": [
+   {"name": "Đăng xuất",
+    "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{baseUrl}}/auth/logout", "body": {"mode": "raw", "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"}, "auth": {"type": "noauth"}},
+    "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+      "pm.test('Đăng xuất thành công (2xx)', () => pm.expect(pm.response.code).to.be.within(200, 299));"
+    ]}}]},
+   {"name": "Refresh sau khi đăng xuất",
+    "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{baseUrl}}/auth/refresh", "body": {"mode": "raw", "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"}, "auth": {"type": "noauth"}},
+    "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+      "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+      "pm.test('Mã lỗi INVALID_REFRESH_TOKEN', () => pm.expect(pm.response.json().code).to.eql('INVALID_REFRESH_TOKEN'));"
+    ]}}]}
+  ]}
+ ]
+}

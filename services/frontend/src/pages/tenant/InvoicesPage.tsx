@@ -10,7 +10,7 @@ import { invoiceStatus } from '@/utils/labels'
 
 /** FT-08, FT-09 · payment-service */
 export default function TenantInvoicesPage() {
-  const [payingId, setPayingId] = useState<number | null>(null)
+  const [payingId, setPayingId] = useState<string | null>(null)
   const { data = [], isLoading } = useQuery({ queryKey: ['me', 'invoices'], queryFn: invoiceApi.listMine })
 
   return (
@@ -58,7 +58,7 @@ export default function TenantInvoicesPage() {
 }
 
 /** Hiện mã VietQR và nút "Tôi đã chuyển khoản" */
-function PayModal({ invoiceId, onClose }: { invoiceId: number; onClose: () => void }) {
+function PayModal({ invoiceId, onClose }: { invoiceId: string; onClose: () => void }) {
   const { message } = App.useApp()
   const queryClient = useQueryClient()
   const { data: qr, isLoading } = useQuery({

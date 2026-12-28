@@ -12,7 +12,7 @@ export default function TenantContractsPage() {
   const { message } = App.useApp()
   const { data = [], isLoading } = useQuery({ queryKey: ['me', 'contracts'], queryFn: contractApi.listMine })
 
-  const openPdf = async (id: number) => {
+  const openPdf = async (id: string) => {
     try {
       const blob = await contractApi.downloadPdf(id)
       window.open(URL.createObjectURL(blob), '_blank')

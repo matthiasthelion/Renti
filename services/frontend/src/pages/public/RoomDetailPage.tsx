@@ -29,7 +29,7 @@ import { formatVnd } from '@/utils/format'
 
 /** Chi tiết phòng + đặt lịch hẹn xem phòng (FT-04, FT-06) */
 export default function RoomDetailPage() {
-  const id = Number(useParams().id)
+  const id = useParams().id ?? ''
   const { user } = useAuth()
   const navigate = useNavigate()
   const { message } = App.useApp()

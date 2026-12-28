@@ -7,7 +7,7 @@ import { get, patch } from './http'
 
 const real = {
   listMine: () => get<AppNotification[]>('/me/notifications'),
-  markRead: (id: number) => patch<void>(`/me/notifications/${id}/read`),
+  markRead: (id: string) => patch<void>(`/me/notifications/${id}/read`),
 }
 
 const mock: typeof real = {
@@ -19,4 +19,4 @@ const mock: typeof real = {
   },
 }
 
-export const notificationApi = env.useMock ? mock : real
+export const notificationApi = env.isMocked('notification') ? mock : real

@@ -6,11 +6,11 @@ import type { Appointment, AppointmentStatus } from '@/types/domain'
 import { get, patch, post } from './http'
 
 const real = {
-  create: (body: { roomId: number; scheduledAt: string; note?: string }) => post<Appointment>('/appointments', body),
+  create: (body: { roomId: string; scheduledAt: string; note?: string }) => post<Appointment>('/appointments', body),
   listMine: () => get<Appointment[]>('/me/appointments'),
   // Chủ trọ
   listForLandlord: (status?: AppointmentStatus) => get<Appointment[]>('/landlord/appointments', { params: { status } }),
-  review: (id: number, body: { status: 'CONFIRMED' | 'REJECTED'; note?: string }) =>
+  review: (id: string, body: { status: 'CONFIRMED' | 'REJECTED'; note?: string }) =>
     patch<Appointment>(`/landlord/appointments/${id}`, body),
 }
 
@@ -32,4 +32,4 @@ const mock: typeof real = {
   },
 }
 
-export const appointmentApi = env.useMock ? mock : real
+export const appointmentApi = env.isMocked('appointment') ? mock : real

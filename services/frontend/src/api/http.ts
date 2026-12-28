@@ -38,19 +38,27 @@ http.interceptors.response.use(
   async (error: AxiosError) => {
     const original = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined
     const isAuthCall = original?.url?.startsWith('/auth/')
-    if (error.response?.status === 401 && original && !original._retry && !isAuthCall) {
-      original._retry = true
-      try {
-        refreshing ??= refreshAccessToken().finally(() => (refreshing = null))
-        const newToken = await refreshing
-        original.headers.Authorization = `Bearer ${newToken}`
-        return http(original)
-      } catch {
-        tokenStorage.clear()
-        authEvents.onSessionExpired()
-      }
+    if (error.response?.status !== 401 || !original || original._retry || isAuthCall) {
+      return Promise.reject(error)
     }
-    return Promise.reject(error)
+    original._retry = true
+    try {
+      refreshing ??= refreshAccessToken().finally(() => (refreshing = null))
+      const newToken = await refreshing
+      original.headers.Authorization = `Bearer ${newToken}`
+      return http(original)
+    } catch (refreshError) {
+      // Mất mạng hoặc Gateway chưa chạy: giữ nguyên phiên đăng nhập, chỉ báo lỗi request này
+      if (axios.isAxiosError(refreshError) && !refreshError.response) return Promise.reject(error)
+
+      // Refresh token hết hạn hoặc đã bị thu hồi (ví dụ sau khi đặt lại mật khẩu): đăng xuất
+      tokenStorage.clear()
+      authEvents.onSessionExpired()
+      // Trang công khai (như GET /rooms) vẫn xem được: thử lại một lần không kèm token.
+      // Trang cần đăng nhập sẽ nhận 401 lần nữa và bị từ chối (_retry đã bật nên không lặp).
+      original.headers.delete('Authorization')
+      return http(original)
+    }
   },
 )
 
@@ -76,7 +84,17 @@ export function getErrorMessage(error: unknown, fallback = 'Đã có lỗi xảy
   if (error instanceof MockApiError) return error.message
   if (axios.isAxiosError<ApiResponse<unknown>>(error)) {
     if (!error.response) return 'Không kết nối được máy chủ. Kiểm tra API Gateway đã chạy chưa.'
-    return error.response.data?.message ?? fallback
+    const { status, data } = error.response
+    // 502-504: Gateway không gọi được service phía sau (service chưa chạy hoặc quá chậm)
+    if (status >= 502 && status <= 504) return 'Dịch vụ đang tạm thời gián đoạn, vui lòng thử lại sau.'
+    return data?.success === false && data.message ? data.message : fallback
   }
   return fallback
+}
+
+/** Mã lỗi nghiệp vụ của backend (ví dụ EMAIL_NOT_VERIFIED), dùng để xử lý riêng từng trường hợp */
+export function getErrorCode(error: unknown): string | undefined {
+  if (error instanceof MockApiError) return error.code
+  if (axios.isAxiosError<ApiResponse<unknown>>(error)) return error.response?.data?.code
+  return undefined
 }

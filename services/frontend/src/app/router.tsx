@@ -10,6 +10,8 @@ import LoginPage from '@/pages/public/LoginPage'
 import RegisterPage from '@/pages/public/RegisterPage'
 import RoomDetailPage from '@/pages/public/RoomDetailPage'
 import { ForbiddenPage, NotFoundPage } from '@/pages/public/StatusPages'
+import ResetPasswordPage from '@/pages/public/ResetPasswordPage'
+import VerifyEmailPage from '@/pages/public/VerifyEmailPage'
 
 // Trang trong khu quản lý được tải khi cần (code splitting) để trang chủ mở nhanh hơn
 const page = (load: () => Promise<{ default: React.ComponentType }>) => async () => ({
@@ -26,6 +28,8 @@ export const router = createBrowserRouter([
       { path: 'login', element: <LoginPage /> },
       { path: 'register', element: <RegisterPage /> },
       { path: 'forgot-password', element: <ForgotPasswordPage /> },
+      { path: 'reset-password', element: <ResetPasswordPage /> },
+      { path: 'verify-email', element: <VerifyEmailPage /> },
       { path: '403', element: <ForbiddenPage /> },
     ],
   },

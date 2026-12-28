@@ -6,6 +6,9 @@ import { defineConfig } from 'vite'
 // nên frontend không gặp lỗi CORS ở môi trường dev.
 export default defineConfig({
   plugins: [react()],
+  // Dùng chung một file deploy/.env cho cả dự án. Chỉ biến có tiền tố VITE_ mới được đưa vào code
+  // chạy trên trình duyệt; mật khẩu DB, khóa JWT... trong cùng file không bao giờ lọt vào bundle.
+  envDir: fileURLToPath(new URL('../../deploy', import.meta.url)),
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

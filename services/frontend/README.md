@@ -6,13 +6,7 @@ Giao diện web cho 3 vai trò Người thuê, Chủ trọ và Admin. Mọi requ
 
 ## Chạy ở máy cá nhân
 
-Yêu cầu Node.js 22 trở lên.
-
-```bash
-cp .env.example .env
-npm install
-npm run dev          # http://localhost:5173
-```
+Biến môi trường nằm trong deploy/.env (khối "frontend"), dùng chung cho cả dự án.
 
 ## Dữ liệu giả lập (mặc định bật)
 

@@ -1,3 +1,8 @@
 spring:
   application:
     name: contract-service
+  jpa:
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC

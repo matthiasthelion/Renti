@@ -17,14 +17,14 @@ export interface InvoiceQr {
 
 const real = {
   listMine: () => get<Invoice[]>('/me/invoices'),
-  getQr: (id: number) => get<InvoiceQr>(`/invoices/${id}/qr`),
-  reportPaid: (id: number) => post<Invoice>(`/invoices/${id}/report-paid`),
+  getQr: (id: string) => get<InvoiceQr>(`/invoices/${id}/qr`),
+  reportPaid: (id: string) => post<Invoice>(`/invoices/${id}/report-paid`),
   // Chủ trọ
   generate: (period: string) => post<Invoice[]>('/landlord/invoices/generate', undefined, { params: { period } }),
-  confirmPaid: (id: number) => patch<Invoice>(`/landlord/invoices/${id}/confirm-paid`),
+  confirmPaid: (id: string) => patch<Invoice>(`/landlord/invoices/${id}/confirm-paid`),
 }
 
-const findInvoice = (id: number) => db.invoices.find((x) => x.id === id)
+const findInvoice = (id: string) => db.invoices.find((x) => x.id === id)
 
 const mock: typeof real = {
   listMine: () => delay([...db.invoices]),
@@ -55,4 +55,4 @@ const mock: typeof real = {
   },
 }
 
-export const invoiceApi = env.useMock ? mock : real
+export const invoiceApi = env.isMocked('invoice') ? mock : real

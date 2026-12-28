@@ -1,9 +1,10 @@
 // Kiểu dữ liệu nghiệp vụ dùng chung. Đồng bộ với DTO của backend khi API đã chốt.
+// Mọi id là Snowflake ID (khoảng 18 chữ số, vượt quá Number.MAX_SAFE_INTEGER) nên backend trả về dạng chuỗi.
 
 export type Role = 'TENANT' | 'LANDLORD' | 'ADMIN'
 
 export interface CurrentUser {
-  id: number
+  id: string
   email: string
   fullName: string
   role: Role
@@ -19,11 +20,46 @@ export interface LoginResponse extends AuthTokens {
   user: CurrentUser
 }
 
+export type UserStatus = 'UNVERIFIED' | 'ACTIVE' | 'LOCKED'
+
+export type IdDocumentType =
+  | 'VN_CITIZEN_ID'
+  | 'VN_DRIVING_LICENSE_PET'
+  | 'VN_DRIVING_LICENSE_PAPER'
+  | 'VN_PASSPORT'
+  | 'INTERNATIONAL_DRIVING_PERMIT'
+  | 'FOREIGN_PASSPORT'
+
+/** GET /me/profile. Backend bỏ các trường null khỏi JSON nên đều có thể vắng mặt */
+export interface Profile {
+  id: string
+  email: string
+  fullName: string
+  phone?: string
+  avatarUrl?: string
+  idDocumentType?: IdDocumentType
+  idDocumentNumber?: string
+  idDocumentCountry?: string
+  role: Role
+  status: UserStatus
+  createdAt: string
+}
+
+/** PUT /me/profile: gửi đủ các trường, null nghĩa là xóa */
+export interface UpdateProfileRequest {
+  fullName: string
+  phone: string | null
+  avatarUrl: string | null
+  idDocumentType: IdDocumentType | null
+  idDocumentNumber: string | null
+  idDocumentCountry: string | null
+}
+
 export type RoomStatus = 'VACANT' | 'RENTED' | 'MAINTENANCE'
 export type ListingStatus = 'DRAFT' | 'PENDING' | 'APPROVED' | 'REJECTED'
 
 export interface RoomSummary {
-  id: number
+  id: string
   title: string
   price: number
   areaM2: number
@@ -44,14 +80,14 @@ export interface RoomDetail extends RoomSummary {
   images: string[]
   amenities: string[]
   status: RoomStatus
-  landlord: { id: number; fullName: string; phone?: string }
+  landlord: { id: string; fullName: string; phone?: string }
 }
 
 export type AppointmentStatus = 'PENDING' | 'CONFIRMED' | 'REJECTED' | 'CANCELLED' | 'DONE'
 
 export interface Appointment {
-  id: number
-  roomId: number
+  id: string
+  roomId: string
   roomTitle: string
   scheduledAt: string
   note?: string
@@ -61,9 +97,9 @@ export interface Appointment {
 export type ContractStatus = 'ACTIVE' | 'EXPIRED' | 'TERMINATED'
 
 export interface Contract {
-  id: number
+  id: string
   code: string
-  roomId: number
+  roomId: string
   roomTitle: string
   startDate: string
   endDate: string
@@ -76,7 +112,7 @@ export interface Contract {
 export type InvoiceStatus = 'UNPAID' | 'PENDING_CONFIRM' | 'PAID' | 'OVERDUE'
 
 export interface Invoice {
-  id: number
+  id: string
   code: string
   period: string // YYYY-MM
   roomTitle: string
@@ -90,7 +126,7 @@ export interface Invoice {
 }
 
 export interface AppNotification {
-  id: number
+  id: string
   type: string
   title: string
   content: string

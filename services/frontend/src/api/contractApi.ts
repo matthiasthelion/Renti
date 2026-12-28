@@ -9,11 +9,11 @@ import { get, http, post } from './http'
 const real = {
   listMine: () => get<Contract[]>('/me/contracts'),
   /** Tải PDF dạng Blob (có kèm JWT) rồi mở ở tab mới */
-  downloadPdf: async (id: number) => (await http.get<Blob>(`/contracts/${id}/pdf`, { responseType: 'blob' })).data,
+  downloadPdf: async (id: string) => (await http.get<Blob>(`/contracts/${id}/pdf`, { responseType: 'blob' })).data,
   // Chủ trọ
   create: (body: Record<string, unknown>) => post<Contract>('/landlord/contracts', body),
-  renew: (id: number, body: { newEndDate: string }) => post<Contract>(`/landlord/contracts/${id}/renew`, body),
-  terminate: (id: number, body: { terminateDate: string; reason?: string }) =>
+  renew: (id: string, body: { newEndDate: string }) => post<Contract>(`/landlord/contracts/${id}/renew`, body),
+  terminate: (id: string, body: { terminateDate: string; reason?: string }) =>
     post<Contract>(`/landlord/contracts/${id}/terminate`, body),
 }
 
@@ -36,4 +36,4 @@ const mock: typeof real = {
   terminate: () => fail('Chức năng thanh lý chưa có dữ liệu giả lập.'),
 }
 
-export const contractApi = env.useMock ? mock : real
+export const contractApi = env.isMocked('contract') ? mock : real

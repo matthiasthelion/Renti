@@ -10,7 +10,7 @@ export interface RoomSearchQuery extends PageQuery {
   district?: string
   minPrice?: number
   maxPrice?: number
-  amenities?: number[]
+  amenities?: string[]
 }
 
 export interface NearbyQuery {
@@ -25,7 +25,7 @@ const real = {
   search: (params: RoomSearchQuery) =>
     get<Page<RoomSummary>>('/rooms', { params, paramsSerializer: { indexes: null } }),
   nearby: (params: NearbyQuery) => get<RoomSummary[]>('/rooms/nearby', { params }),
-  getById: (id: number) => get<RoomDetail>(`/rooms/${id}`),
+  getById: (id: string) => get<RoomDetail>(`/rooms/${id}`),
 }
 
 const inPriceRange = (r: RoomSummary, min?: number, max?: number) =>
@@ -56,4 +56,4 @@ const mock: typeof real = {
   },
 }
 
-export const roomApi = env.useMock ? mock : real
+export const roomApi = env.isMocked('room') ? mock : real

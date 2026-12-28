@@ -1,0 +1,148 @@
+package vn.rikkeijb.renti.house_service.entity;
+
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
+import jakarta.persistence.Table;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.SQLRestriction;
+import org.hibernate.annotations.UpdateTimestamp;
+import vn.rikkeijb.renti.house_service.common.id.SnowflakeId;
+
+@Entity
+@Table(name = "rooms")
+@SQLRestriction("deleted_at IS NULL")
+public class Room {
+
+    @Id
+    @SnowflakeId
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "boarding_house_id", nullable = false)
+    private BoardingHouse boardingHouse;
+
+    @Column(name = "room_number", nullable = false, length = 20)
+    private String roomNumber;
+
+    @Column(nullable = false, length = 150)
+    private String title;
+
+    @Column(name = "area_m2", nullable = false, precision = 5, scale = 1)
+    private BigDecimal areaM2;
+
+    @Column(nullable = false)
+    private Long price;
+
+    @Column(nullable = false)
+    private Long deposit;
+
+    @Column(name = "max_occupants", nullable = false)
+    private Integer maxOccupants;
+
+    @Column(length = 5000)
+    private String description;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private RoomStatus status = RoomStatus.VACANT;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "listing_status", nullable = false, length = 20)
+    private ListingStatus listingStatus = ListingStatus.DRAFT;
+
+    @Column(name = "reject_reason", length = 500)
+    private String rejectReason;
+
+    @Column(name = "published_at")
+    private Instant publishedAt;
+
+    @OneToMany(mappedBy = "room", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("sortOrder ASC")
+    private List<RoomImage> images = new ArrayList<>();
+
+    @ManyToMany
+    @JoinTable(name = "room_amenities",
+            joinColumns = @JoinColumn(name = "room_id"),
+            inverseJoinColumns = @JoinColumn(name = "amenity_id"))
+    private Set<Amenity> amenities = new HashSet<>();
+
+    @CreationTimestamp
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @UpdateTimestamp
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
+
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
+
+    protected Room() {
+    }
+
+    public Room(BoardingHouse boardingHouse, String roomNumber, String title, BigDecimal areaM2,
+                long price, long deposit, int maxOccupants, String description) {
+        this.boardingHouse = boardingHouse;
+        this.roomNumber = roomNumber;
+        this.title = title;
+        this.areaM2 = areaM2;
+        this.price = price;
+        this.deposit = deposit;
+        this.maxOccupants = maxOccupants;
+        this.description = description;
+    }
+
+    /** Ảnh mới xếp cuối danh sách; ảnh đầu tiên (sortOrder nhỏ nhất) là ảnh đại diện */
+    public RoomImage addImage(String url, String publicId) {
+        int nextOrder = images.stream().mapToInt(RoomImage::getSortOrder).max().orElse(-1) + 1;
+        RoomImage image = new RoomImage(this, url, publicId, nextOrder);
+        images.add(image);
+        return image;
+    }
+
+    public void replaceAmenities(Collection<Amenity> newAmenities) {
+        amenities.clear();
+        amenities.addAll(newAmenities);
+    }
+
+    public void markDeleted(Instant now) {
+        this.deletedAt = now;
+    }
+
+    public Long getId() { return id; }
+    public BoardingHouse getBoardingHouse() { return boardingHouse; }
+    public String getRoomNumber() { return roomNumber; }
+    public String getTitle() { return title; }
+    public BigDecimal getAreaM2() { return areaM2; }
+    public Long getPrice() { return price; }
+    public Long getDeposit() { return deposit; }
+    public Integer getMaxOccupants() { return maxOccupants; }
+    public String getDescription() { return description; }
+    public RoomStatus getStatus() { return status; }
+    public ListingStatus getListingStatus() { return listingStatus; }
+    public String getRejectReason() { return rejectReason; }
+    public Instant getPublishedAt() { return publishedAt; }
+    public List<RoomImage> getImages() { return images; }
+    public Set<Amenity> getAmenities() { return amenities; }
+    public Instant getCreatedAt() { return createdAt; }
+    public Instant getUpdatedAt() { return updatedAt; }
+    public Instant getDeletedAt() { return deletedAt; }
+}

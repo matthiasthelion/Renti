@@ -1,8 +1,37 @@
+server:
+  port: 8082
+  servlet:
+    session:
+      persistent: false   # stateless, tránh lỗi thư mục tạm của devtools như ở gateway
+
 spring:
   application:
     name: house-service
+  config:
+    import:
+      - optional:file:../../deploy/.env[.properties]
+      - optional:file:./deploy/.env[.properties]
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${HOUSE_DB_NAME:house_db}
+    username: ${HOUSE_DB_USERNAME}
+    password: ${HOUSE_DB_PASSWORD}
   jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
     properties:
       hibernate:
         jdbc:
           time_zone: UTC
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME}
+    password: ${RABBITMQ_PASSWORD}
+
+snowflake:
+  worker-id: ${HOUSE_SNOWFLAKE_WORKER_ID:2}
+
+app:
+  events:
+    exchange: boarding.events

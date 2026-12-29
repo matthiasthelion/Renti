@@ -8,8 +8,6 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,8 +23,7 @@ import vn.rikkeijb.renti.house_service.repository.BoardingHouseRepository;
 import vn.rikkeijb.renti.house_service.repository.RoomRepository;
 
 /** Kiểm tra migration V1, V2 và ánh xạ entity trên PostgreSQL thật; mỗi test tự rollback */
-@SpringBootTest
-@Import(TestcontainersConfiguration.class)
+@IntegrationTest
 @Transactional
 class HouseSchemaTest {
 

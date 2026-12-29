@@ -132,4 +132,19 @@ public class BoardingHouse {
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
     public Instant getDeletedAt() { return deletedAt; }
+
+    public void update(String name, String address, String provinceCode, String wardCode,
+            double latitude, double longitude, long electricPrice, long waterPrice,
+            WaterPricing waterPricing, long serviceFee) {
+        this.name = name;
+        this.address = address;
+        this.provinceCode = provinceCode;
+        this.wardCode = wardCode;
+        this.latitude = latitude;
+        this.longitude = longitude;
+        this.electricPrice = electricPrice;
+        this.waterPrice = waterPrice;
+        this.waterPricing = waterPricing;
+        this.serviceFee = serviceFee;
+    }
 }

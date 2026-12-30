@@ -17,6 +17,8 @@ import vn.rikkeijb.renti.house_service.entity.BoardingHouse;
 import vn.rikkeijb.renti.house_service.entity.RoomStatus;
 import vn.rikkeijb.renti.house_service.repository.BoardingHouseRepository;
 import vn.rikkeijb.renti.house_service.repository.RoomRepository;
+import vn.rikkeijb.renti.house_service.common.tx.AfterTransaction;
+import vn.rikkeijb.renti.house_service.storage.ImageStorage;
 
 /** FL-01: chủ trọ quản lý khu trọ của mình */
 @Service
@@ -25,11 +27,13 @@ public class BoardingHouseService {
     private final BoardingHouseRepository houseRepository;
     private final RoomRepository roomRepository;
     private final Clock clock;
+    private final ImageStorage imageStorage;
 
-    public BoardingHouseService(BoardingHouseRepository houseRepository, RoomRepository roomRepository, Clock clock) {
+    public BoardingHouseService(BoardingHouseRepository houseRepository, RoomRepository roomRepository, Clock clock, ImageStorage imageStorage) {
         this.houseRepository = houseRepository;
         this.roomRepository = roomRepository;
         this.clock = clock;
+        this.imageStorage = imageStorage;
     }
 
     @Transactional(readOnly = true)
@@ -67,7 +71,9 @@ public class BoardingHouseService {
         return BoardingHouseResponse.from(houseRepository.saveAndFlush(house), roomRepository.countByBoardingHouse_Id(id));
     }
 
-    /** Xóa mềm khu trọ và mọi phòng của nó; không cho xóa khi còn phòng đang cho thuê */
+    /** Xóa mềm khu trọ và mọi phòng của nó; không cho xóa khi còn phòng đang cho thuê
+     * Edit 30/12: khi khu trọ bị xóa thì ảnh của nó cũng bị xóa theo
+    */
     @Transactional
     public void delete(Long id, Long landlordId) {
         BoardingHouse house = loadOwned(id, landlordId);
@@ -76,8 +82,13 @@ public class BoardingHouseService {
                     "Khu trọ còn phòng đang cho thuê, hãy thanh lý hợp đồng trước khi xóa");
         }
         Instant now = clock.instant();
-        roomRepository.findAllByBoardingHouse_IdOrderByRoomNumberAsc(id).forEach(room -> room.markDeleted(now));
+        List<String> publicIds = new java.util.ArrayList<>();
+        roomRepository.findAllByBoardingHouse_IdOrderByRoomNumberAsc(id).forEach(room -> {
+            room.getImages().forEach(image -> publicIds.add(image.getPublicId()));
+            room.markDeleted(now);
+        });
         house.markDeleted(now);
+        AfterTransaction.onCommit(() -> publicIds.forEach(imageStorage::deleteQuietly));
     }
 
     /** Không tồn tại: 404. Của chủ trọ khác: 403 (tài liệu NF-05: truy cập chéo trả về 403) */

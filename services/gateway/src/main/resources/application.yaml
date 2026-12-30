@@ -5,6 +5,8 @@ server:
   servlet:
     session:
       persistent: false   # Gateway không dùng session (stateless, JWT); tắt để devtools không ghi session xuống thư mục tạm
+    multipart:
+      enabled: false
 
 spring:
   application:

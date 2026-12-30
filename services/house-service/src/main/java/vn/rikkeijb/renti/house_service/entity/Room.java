@@ -25,6 +25,10 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.annotations.UpdateTimestamp;
 import vn.rikkeijb.renti.house_service.common.id.SnowflakeId;
+import java.util.Optional;
+import java.util.Comparator;
+//import java.util.HashSet;
+//import java.util.Set;
 
 @Entity
 @Table(name = "rooms")
@@ -145,4 +149,41 @@ public class Room {
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
     public Instant getDeletedAt() { return deletedAt; }
+
+        public void update(String roomNumber, String title, BigDecimal areaM2, long price, long deposit,
+                       int maxOccupants, String description) {
+        this.roomNumber = roomNumber;
+        this.title = title;
+        this.areaM2 = areaM2;
+        this.price = price;
+        this.deposit = deposit;
+        this.maxOccupants = maxOccupants;
+        this.description = description;
+    }
+
+    public void changeStatus(RoomStatus newStatus) {
+        this.status = newStatus;
+    }
+
+    public Optional<RoomImage> removeImage(Long imageId) {
+        Optional<RoomImage> image = images.stream().filter(i -> i.getId().equals(imageId)).findFirst();
+        image.ifPresent(images::remove);   // orphanRemoval xóa dòng trong room_images
+        return image;
+    }
+
+    /** orderedIds phải chứa đúng tất cả ảnh của phòng, mỗi ảnh một lần */
+    public void reorderImages(java.util.List<Long> orderedIds) {
+        Set<Long> current = new HashSet<>();
+        images.forEach(i -> current.add(i.getId()));
+        if (orderedIds.size() != images.size() || !current.equals(new HashSet<>(orderedIds))) {
+            throw new IllegalArgumentException("Danh sách ảnh không khớp với ảnh hiện có của phòng");
+        }
+        for (int position = 0; position < orderedIds.size(); position++) {
+            Long id = orderedIds.get(position);
+            int order = position;
+            images.stream().filter(i -> i.getId().equals(id)).findFirst().ifPresent(i -> i.changeSortOrder(order));
+        }
+        images.sort(Comparator.comparing(RoomImage::getSortOrder));
+    }
+    
 }

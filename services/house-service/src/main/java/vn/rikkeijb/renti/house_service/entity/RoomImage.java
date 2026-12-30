@@ -39,6 +39,10 @@ public class RoomImage {
     protected RoomImage() {
     }
 
+    void changeSortOrder(int newOrder) {
+        this.sortOrder = newOrder;
+    }
+
     RoomImage(Room room, String url, String publicId, int sortOrder) {
         this.room = room;
         this.url = url;

@@ -50,4 +50,11 @@ public class GlobalExceptionHandler {
         return org.springframework.http.ResponseEntity.badRequest().body(new ApiResponse<>(
                 false, null, "Tham số '" + ex.getName() + "' không hợp lệ", "INVALID_PARAMETER", null));
     }
+
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public org.springframework.http.ResponseEntity<ApiResponse<Void>> handleTooLarge(
+            org.springframework.web.multipart.MaxUploadSizeExceededException ex) {
+        return org.springframework.http.ResponseEntity.status(413).body(new ApiResponse<>(
+                false, null, "Ảnh quá lớn: mỗi ảnh tối đa 5 MB", "PAYLOAD_TOO_LARGE", null));
+    }
 }

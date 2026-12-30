@@ -3,6 +3,9 @@ server:
   servlet:
     session:
       persistent: false   # stateless, tránh lỗi thư mục tạm của devtools như ở gateway
+    multipart:
+      max-file-size: 5MB       # mỗi ảnh
+      max-request-size: 55MB   # tối đa 10 ảnh mỗi lần gửi, cộng phần dư cho các trường khác
 
 spring:
   application:
@@ -35,3 +38,8 @@ snowflake:
 app:
   events:
     exchange: boarding.events
+  cloudinary:
+    cloud-name: ${CLOUDINARY_CLOUD_NAME:}
+    api-key: ${CLOUDINARY_API_KEY:}
+    api-secret: ${CLOUDINARY_API_SECRET:}
+    base-url: https://api.cloudinary.com/v1_1

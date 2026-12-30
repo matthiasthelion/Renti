@@ -25,6 +25,8 @@ public record RoomResponse(
         RoomStatus status,
         ListingStatus listingStatus,
         String rejectReason,
+        Instant submittedAt,
+        Instant publishedAt,
         List<Image> images,
         List<AmenityItem> amenities,
         Instant createdAt,
@@ -47,6 +49,7 @@ public record RoomResponse(
         return new RoomResponse(String.valueOf(r.getId()), String.valueOf(r.getBoardingHouse().getId()),
                 r.getBoardingHouse().getName(), r.getRoomNumber(), r.getTitle(), r.getAreaM2(), r.getPrice(),
                 r.getDeposit(), r.getMaxOccupants(), r.getDescription(), r.getStatus(), r.getListingStatus(),
-                r.getRejectReason(), images, amenities, r.getCreatedAt(), r.getUpdatedAt());
+                r.getRejectReason(), r.getSubmittedAt(), r.getPublishedAt(), images, amenities,
+                r.getCreatedAt(), r.getUpdatedAt());
     }
 }

@@ -7,10 +7,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+
 import vn.rikkeijb.renti.house_service.common.exception.BusinessException;
 import vn.rikkeijb.renti.house_service.common.image.ImageFormat;
 import vn.rikkeijb.renti.house_service.common.tx.AfterTransaction;
@@ -19,6 +21,7 @@ import vn.rikkeijb.renti.house_service.dto.room.RoomRequest;
 import vn.rikkeijb.renti.house_service.dto.room.RoomResponse;
 import vn.rikkeijb.renti.house_service.entity.Amenity;
 import vn.rikkeijb.renti.house_service.entity.BoardingHouse;
+import vn.rikkeijb.renti.house_service.entity.ListingStatus;
 import vn.rikkeijb.renti.house_service.entity.Room;
 import vn.rikkeijb.renti.house_service.entity.RoomImage;
 import vn.rikkeijb.renti.house_service.entity.RoomStatus;
@@ -94,6 +97,7 @@ public class RoomService {
         room.update(number, request.title().strip(), request.areaM2(), request.price(), request.deposit(),
                 request.maxOccupants(), blankToNull(request.description()));
         room.replaceAmenities(resolveAmenities(request.amenityIds()));
+        room.contentChanged(clock.instant());
         return RoomResponse.from(roomRepository.saveAndFlush(room));
     }
 
@@ -157,6 +161,7 @@ public class RoomService {
             uploaded.add(stored.publicId());
             room.addImage(stored.url(), stored.publicId());
         }
+        room.contentChanged(clock.instant());
         return RoomResponse.from(roomRepository.saveAndFlush(room));
     }
 
@@ -167,6 +172,7 @@ public class RoomService {
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "IMAGE_NOT_FOUND", "Không tìm thấy ảnh"));
         String publicId = image.getPublicId();
         AfterTransaction.onCommit(() -> imageStorage.deleteQuietly(publicId));
+        room.contentChanged(clock.instant());
         return RoomResponse.from(roomRepository.saveAndFlush(room));
     }
 
@@ -240,4 +246,34 @@ public class RoomService {
     private static String blankToNull(String value) {
         return value == null || value.isBlank() ? null : value.strip();
     }
+
+    /** FL-03: gửi tin lên sàn. Chỉ phòng đang trống, có ít nhất 1 ảnh */
+    @Transactional
+    public RoomResponse submitListing(Long id, Long landlordId) {
+        Room room = loadOwnedRoom(id, landlordId);
+        if (room.getListingStatus() != ListingStatus.DRAFT && room.getListingStatus() != ListingStatus.REJECTED) {
+            throw new BusinessException(HttpStatus.CONFLICT, "LISTING_NOT_SUBMITTABLE",
+                    "Tin đang chờ duyệt hoặc đã được duyệt");
+        }
+        if (room.getStatus() != RoomStatus.VACANT) {
+            throw new BusinessException(HttpStatus.CONFLICT, "ROOM_NOT_VACANT", "Chỉ đăng tin cho phòng đang trống");
+        }
+        if (room.getImages().isEmpty()) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "LISTING_NEEDS_IMAGE", "Tin đăng cần ít nhất 1 ảnh phòng");
+        }
+        room.submitForReview(clock.instant());
+        return RoomResponse.from(roomRepository.saveAndFlush(room));
+    }
+
+    /** Gỡ tin khỏi sàn (ẩn phòng): PENDING hoặc APPROVED → DRAFT */
+    @Transactional
+    public RoomResponse withdrawListing(Long id, Long landlordId) {
+        Room room = loadOwnedRoom(id, landlordId);
+        if (room.getListingStatus() != ListingStatus.PENDING && room.getListingStatus() != ListingStatus.APPROVED) {
+            throw new BusinessException(HttpStatus.CONFLICT, "LISTING_NOT_PUBLISHED", "Tin chưa được gửi lên sàn");
+        }
+        room.withdraw();
+        return RoomResponse.from(roomRepository.saveAndFlush(room));
+    }
+
 }

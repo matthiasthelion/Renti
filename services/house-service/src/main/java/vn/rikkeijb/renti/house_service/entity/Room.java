@@ -78,6 +78,15 @@ public class Room {
     @Column(name = "published_at")
     private Instant publishedAt;
 
+        @Column(name = "submitted_at")
+    private Instant submittedAt;
+
+    @Column(name = "reviewed_at")
+    private Instant reviewedAt;
+
+    @Column(name = "reviewed_by")
+    private Long reviewedBy;
+
     @OneToMany(mappedBy = "room", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("sortOrder ASC")
     private List<RoomImage> images = new ArrayList<>();
@@ -186,4 +195,59 @@ public class Room {
         images.sort(Comparator.comparing(RoomImage::getSortOrder));
     }
     
+    /** DRAFT hoặc REJECTED → PENDING; xóa lý do từ chối cũ */
+    public void submitForReview(Instant now) {
+        requireListing(ListingStatus.DRAFT, ListingStatus.REJECTED);
+        this.listingStatus = ListingStatus.PENDING;
+        this.rejectReason = null;
+        this.submittedAt = now;
+    }
+
+    /** PENDING → APPROVED; giữ ngày đăng đầu tiên nếu tin từng được duyệt rồi quay lại chờ duyệt */
+    public void approve(Long adminId, Instant now) {
+        requireListing(ListingStatus.PENDING);
+        this.listingStatus = ListingStatus.APPROVED;
+        if (this.publishedAt == null) {
+            this.publishedAt = now;
+        }
+        this.reviewedBy = adminId;
+        this.reviewedAt = now;
+    }
+
+    public void reject(Long adminId, String reason, Instant now) {
+        requireListing(ListingStatus.PENDING);
+        this.listingStatus = ListingStatus.REJECTED;
+        this.rejectReason = reason;
+        this.reviewedBy = adminId;
+        this.reviewedAt = now;
+    }
+
+    /** Chủ trọ gỡ tin (ẩn khỏi sàn): PENDING hoặc APPROVED → DRAFT */
+    public void withdraw() {
+        requireListing(ListingStatus.PENDING, ListingStatus.APPROVED);
+        this.listingStatus = ListingStatus.DRAFT;
+        this.publishedAt = null;
+    }
+
+    /** Tin đã duyệt bị sửa nội dung, giá hay ảnh: quay lại hàng chờ để Admin xem lại */
+    public void contentChanged(Instant now) {
+        if (this.listingStatus == ListingStatus.APPROVED) {
+            this.listingStatus = ListingStatus.PENDING;
+            this.submittedAt = now;
+        }
+    }
+
+    private void requireListing(ListingStatus... allowed) {
+        for (ListingStatus status : allowed) {
+            if (this.listingStatus == status) {
+                return;
+            }
+        }
+        throw new IllegalStateException("Tin đang ở trạng thái " + listingStatus);
+    }
+
+    public Instant getSubmittedAt() { return submittedAt; }
+    public Instant getReviewedAt() { return reviewedAt; }
+    public Long getReviewedBy() { return reviewedBy; }
+
 }

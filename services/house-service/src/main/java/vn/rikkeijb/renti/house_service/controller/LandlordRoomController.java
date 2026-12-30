@@ -92,4 +92,14 @@ public class LandlordRoomController {
     private static <T> ApiResponse<T> ok(T data, String message) {
         return new ApiResponse<>(true, data, message, null, null);
     }
+
+        @PostMapping("/{id}/submit")
+    public ApiResponse<RoomResponse> submitListing(@PathVariable Long id, @AuthenticationPrincipal CurrentUser user) {
+        return ok(service.submitListing(id, user.id()), "Đã gửi tin, đang chờ Admin duyệt");
+    }
+
+    @PostMapping("/{id}/withdraw")
+    public ApiResponse<RoomResponse> withdrawListing(@PathVariable Long id, @AuthenticationPrincipal CurrentUser user) {
+        return ok(service.withdrawListing(id, user.id()), "Đã gỡ tin khỏi sàn");
+    }
 }

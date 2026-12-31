@@ -32,3 +32,12 @@ body {
   border-radius: 8px;
   overflow: hidden;
 }
+
+/* Bản đồ chỉ xem trong Drawer kiểm duyệt tin */
+.pin-map {
+  height: 220px;
+  width: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+}
+

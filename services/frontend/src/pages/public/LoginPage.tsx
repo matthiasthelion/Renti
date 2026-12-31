@@ -4,12 +4,12 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { authApi } from '@/api/authApi'
 import { getErrorCode, getErrorMessage } from '@/api/http'
 import { useAuth } from '@/auth/AuthContext'
-import { homePathByRole } from '@/auth/roles'
 import { env } from '@/config/env'
 import { roleLabel } from '@/layouts/menus'
 import { demoPassword, users } from '@/mocks/db'
 import { emailRules } from '@/utils/validation'
 import { AuthCard } from './AuthCard'
+import { afterLoginPath } from '@/auth/roles'
 
 interface LoginForm {
   email: string
@@ -29,14 +29,14 @@ export default function LoginPage() {
   const [resending, setResending] = useState(false)
 
   // Đã đăng nhập (hoặc vừa đăng nhập xong): quay lại trang trước đó, không có thì về trang của vai trò
-  if (user) return <Navigate to={from ?? homePathByRole[user.role]} replace />
+    if (user) return <Navigate to={afterLoginPath(user.role, from)} replace />
 
   const onFinish = async (v: LoginForm) => {
     setLoading(true)
     setUnverifiedEmail(null)
     try {
       const u = await login(v.email, v.password)
-      navigate(from ?? homePathByRole[u.role], { replace: true })
+      navigate(afterLoginPath(u.role, from), { replace: true })
     } catch (e) {
       // Backend trả hai mã lỗi khác nhau: gắn lỗi vào đúng ô để người dùng biết sửa chỗ nào
       switch (getErrorCode(e)) {

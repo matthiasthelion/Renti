@@ -122,6 +122,8 @@ export interface RoomImage {
 export interface LandlordRoom {
   id: string
   boardingHouseId: string
+  /** RoomResponse luôn trả; dữ liệu giả lập của trang chủ trọ không cần */
+  boardingHouseName?: string
   roomNumber: string
   title: string
   areaM2: number
@@ -150,6 +152,41 @@ export interface RoomRequest {
   maxOccupants: number
   description: string | null
   amenityIds: string[]
+}
+
+/** FA-01: một dòng trong hàng chờ kiểm duyệt, khớp record ListingSummary của house-service */
+export interface ListingSummary {
+  /** Id phòng (Snowflake, dạng chuỗi) */
+  id: string
+  title: string
+  roomNumber: string
+  price: number
+  areaM2: number
+  /** Ảnh đầu tiên của phòng; vắng mặt khi phòng chưa có ảnh */
+  thumbnailUrl?: string
+  boardingHouseName: string
+  /** Số nhà, tên đường của khu trọ (chưa gồm phường, tỉnh) */
+  address: string
+  landlordId: string
+  listingStatus: ListingStatus
+  rejectReason?: string
+  submittedAt?: string
+  reviewedAt?: string
+}
+
+/**
+ * FA-01: chi tiết tin để Admin đối chiếu trước khi duyệt (GET /admin/listings/{id}).
+ * Khớp record ListingDetail của house-service: phòng nằm trong `room`, vị trí khu trọ ở ngoài.
+ */
+export interface ListingDetail {
+  room: LandlordRoom
+  landlordId: string
+  /** Số nhà, tên đường của khu trọ */
+  address: string
+  provinceCode: string
+  wardCode: string
+  latitude: number
+  longitude: number
 }
 
 export interface RoomSummary {

@@ -38,4 +38,9 @@ public class Amenity {
     public String getName() { return name; }
     public String getIcon() { return icon; }
     public Instant getCreatedAt() { return createdAt; }
+
+    public void update(String name, String icon) {
+        this.name = name;
+        this.icon = icon;
+    }
 }

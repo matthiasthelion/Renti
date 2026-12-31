@@ -89,6 +89,7 @@ class GatewayRoutingTest {
             "PATCH, /api/v1/landlord/invoices/3/confirm-paid, LANDLORD, payment",
             "GET,   /api/v1/landlord/reports/revenue,         LANDLORD, payment",
             "PATCH, /api/v1/me/notifications/4/read,          TENANT,   notification",
+            "GET,   /api/v1/amenities,                        ,         house",
     })
     void routesEachPathToTheRightService(String method, String path, String role, String expectedService) throws Exception {
         HttpResponse<String> response = send(method, path, role, null);

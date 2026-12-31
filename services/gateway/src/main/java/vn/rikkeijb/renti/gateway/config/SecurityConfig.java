@@ -42,6 +42,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/internal/**").denyAll()          // API nội bộ không bao giờ mở ra ngoài
                         .requestMatchers("/api/v1/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/rooms/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/amenities/**").permitAll()
                         .requestMatchers("/api/v1/landlord/**").hasRole("LANDLORD")
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/**").authenticated()

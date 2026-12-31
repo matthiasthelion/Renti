@@ -23,3 +23,12 @@ body {
   font-size: 18px;
   white-space: nowrap;
 }
+
+
+/* Bản đồ chọn vị trí trong form khu trọ */
+.location-picker {
+  height: 320px;
+  width: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+}

@@ -1,7 +1,7 @@
 // Đọc biến môi trường Vite (khai báo trong .env, xem .env.example)
 
 /** Tên các nhóm API, trùng với tên file trong src/api (bỏ đuôi Api) */
-export type ApiModule = 'auth' | 'room' | 'appointment' | 'contract' | 'invoice' | 'notification'
+export type ApiModule = 'auth' | 'amenity' | 'room' | 'appointment' | 'contract' | 'invoice' | 'notification'
 
 const useMock = (import.meta.env.VITE_USE_MOCK ?? 'true') === 'true'
 

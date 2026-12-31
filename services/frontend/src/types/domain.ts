@@ -55,6 +55,19 @@ export interface UpdateProfileRequest {
   idDocumentCountry: string | null
 }
 
+/** Tiện ích của phòng (FA-04). icon là khóa ngắn, AmenityIcon đổi thành biểu tượng */
+export interface Amenity {
+  id: string
+  name: string
+  icon: string
+}
+
+/** Dòng trong trang Admin: thêm số phòng đang dùng để biết tiện ích nào xóa được */
+export interface AdminAmenity extends Amenity {
+  roomCount: number
+  createdAt: string
+}
+
 export type RoomStatus = 'VACANT' | 'RENTED' | 'MAINTENANCE'
 export type ListingStatus = 'DRAFT' | 'PENDING' | 'APPROVED' | 'REJECTED'
 
